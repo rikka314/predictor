@@ -1,14 +1,31 @@
-# AIE1902 Final — 时间序列预测 WebApp
+![Predictor · 时间序列预测与滚动回测](.github/readme/banner.svg)
 
-## 在线访问
+**上传一张 Excel 表，预测下一期的数值。** 这款 Streamlit 应用还会用历史数据逐期回测，对比预测值和真实值。
 
-直接在浏览器打开：**https://gfm156.com/predictor**
+[在线试用](https://gfm156.com/predictor/) · [示例表格](dataset.xlsx?raw=true) · [Windows 本地运行](#windows-本地运行) · [输入输出约定](document/interfaces/data-contract.md)
 
-上传 `.xlsx` 文件即可使用，无需本地安装。
+## 用示例数据跑一次
 
----
+打开[在线应用](https://gfm156.com/predictor/)，上传包含 500 条观测的 [dataset.xlsx](dataset.xlsx?raw=true)。也可以使用自己的 `.xlsx` 文件，按时间从旧到新排列。应用只读取第一个工作表，`y` 必须为数值且无缺失，`date` 可选。
 
-## Windows 本地运行（一键启动）
+| AIE1902 Final | 计算方式 | 可以看到什么 |
+| --- | --- | --- |
+| Part 1 | 用全部已知数据做一步预测 | 单个预测值 ŷ<sub>N+1</sub> |
+| Part 2 | 按时间切分 80% / 20%，逐期滚动回测 | 对比折线图、RMSE、MAE、MAPE |
+
+**下载的 Excel 文件包含测试段的逐期预测。** 示例表的前 400 条用于初始训练，后 100 条对应导出的 100 行预测。每一行对应一个测试时点，`y` 为预测值。输入包含 `date` 时，输出也会保留该列，方便与原表对齐。
+
+## 预测方法
+
+[预测模块](core/predictor.py) 按以下默认权重融合三个模型的结果。
+
+| 模型 | 权重 | 说明 |
+|------|------|------|
+| Auto-ARIMA | 75% | 自动选阶 |
+| XGBoost | 20% | 用滞后特征训练梯度提升树 |
+| Holt-Winters (ETS) | 5% | 自动选择指数平滑配置 |
+
+## Windows 本地运行
 
 ### 前提条件
 
@@ -17,7 +34,7 @@
 ### 启动步骤
 
 1. 解压项目文件夹
-2. **双击 `start.bat`**
+2. 双击 [start.bat](start.bat)
 
 脚本会自动完成以下操作：
 - 检测 Python 环境
@@ -31,52 +48,20 @@
 
 ### 手动启动（可选）
 
-```bash
-cd final_test
+在仓库的上级目录打开 Windows 命令提示符。
+
+```bat
+cd predictor
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 streamlit run app.py --server.port 8501 --server.baseUrlPath ""
 ```
 
----
-
-## 功能说明
-
-1. **上传数据**：上传 `.xlsx` 文件（须含 `y` 列，可选 `date` 列）
-2. **一步预测（Part 1）**：上传后自动输出下一期预测值 `ŷ_{N+1}`
-3. **滚动回测（Part 2）**：按 80/20 时间切分，对测试段进行 rolling one-step 预测，展示：
-   - 真实值 vs 预测值折线图
-   - RMSE / MAE / MAPE 三项误差指标
-4. **下载结果**：点击下载按钮获取回测预测结果 `.xlsx`
-
-## 预测方法
-
-集成模型（加权融合）：
-
-| 模型 | 权重 | 说明 |
-|------|------|------|
-| Auto-ARIMA | 75% | 自动选阶的自回归模型 |
-| XGBoost | 20% | 基于滞后特征的梯度提升树 |
-| Holt-Winters (ETS) | 5% | 自动选择最优配置的指数平滑 |
-
-## 输入文件要求
-
-- 格式：`.xlsx`（Excel）
-- 读取第一个 Sheet
-- 必需列：`y`（数值，不可有缺失值）
-- 可选列：`date`（用于时间轴显示和结果输出对齐）
-
-## 输出文件格式
-
-- 格式：`.xlsx`
-- 包含列：`y`（预测值）；若输入有 `date`，输出也包含 `date`
-- 行数 = 测试集长度（总行数 × 20%）
-
 ## 目录结构
 
 ```
-final_test/
+predictor/
 ├── start.bat              ← Windows 一键启动
 ├── app.py                 ← 应用入口
 ├── requirements.txt       ← Python 依赖
